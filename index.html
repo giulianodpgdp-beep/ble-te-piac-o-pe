@@ -732,7 +732,14 @@ details.gadd > summary::-webkit-details-marker { display: none; }
   var duel = { list: null, pag: [], nicks: {}, names: [], colors: {}, avs: {}, lv: {}, sp: {}, team: {}, titles: {} };
   var state = { view: store("ble.view") === "classic" ? "classic" : "race", rankRows: null, hist: null, sel: null, me: null, mds: [], md: null, matches: [], preds: {}, ans: {}, revP: [], revA: [], scope: "md", tab: "home" };
 
-  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
+  function idbMe(v) {
+    try {
+      var r = indexedDB.open("ble", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("kv"); };
+      r.onsuccess = function () { try { var os = r.result.transaction("kv", "readwrite").objectStore("kv"); if (v) os.put(v, "me"); else os.delete("me"); } catch (e) {} };
+    } catch (e) {}
+  }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); if (k === "ble.me") { var o = null; try { o = v ? JSON.parse(v) : null; } catch (e) {} idbMe(o); } } catch (e) {} return null; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
   /* ---------- suoni ---------- */
@@ -3001,7 +3008,7 @@ window.pkStart=start;
   /* ---------- start ---------- */
   var saved = null;
   try { saved = JSON.parse(store("ble.me") || "null"); } catch (e) {}
-  if (saved && saved.name && saved.pin) { stripInvite(); state.me = saved; boot(); }
+  if (saved && saved.name && saved.pin) { stripInvite(); state.me = saved; idbMe(saved); boot(); }
   else {
     showLogin();
     if (invite) {
